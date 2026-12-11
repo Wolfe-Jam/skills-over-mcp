@@ -1,139 +1,51 @@
 /**
- * skills-over-mcp — serves a directory of Agent Skills (SKILL.md) over
- * MCP, per SEP-2640 ("Skills Extension",
- * https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2640):
+ * skills-over-mcp: serves a folder of Agent Skills (SKILL.md) over MCP with
+ * the Skills extension (io.modelcontextprotocol/skills,
+ * https://github.com/modelcontextprotocol/ext-skills).
  *
- *   skills/list          — enumerate every skill this server serves
- *   skills/get           — retrieve one skill's entry by its SKILL.md URI
- *   resources/read       — read any file within a skill (standard MCP)
- *   resources/list        — every skill file, as plain resources (for
- *                           clients that aren't skills-extension-aware)
- *
- * Point it at any directory whose immediate subdirectories are Agent Skills
- * (https://agentskills.io/specification). The bundled `examples/skills/` is
- * one project's skills (Wolfe-Jam/faf-skills, real content, not a synthetic
- * demo) — the default when no other root is configured; point it at yours
- * instead.
+ * The extension itself is the official TypeScript SDK's (`loadSkills` +
+ * `attach`): discovery, digests, naming rules, limits, directory reads and
+ * verified file reads. This package adds the command line and a cache policy.
+ * Over stdio it serves MCP 2026-07-28 (`server/discover`) and 2025-era hosts
+ * (`initialize`) alike.
  */
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import {
-  ErrorCode,
-  ListResourcesRequestSchema,
-  ListResourceTemplatesRequestSchema,
-  McpError,
-  ReadResourceRequestSchema,
-  RequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
-import { readFile } from "node:fs/promises";
-import { z } from "zod";
-import type { SkillIndex } from "./skills.js";
-import { NAME, SKILLS_EXTENSION_ID, VERSION } from "./constants.js";
+import { readFileSync } from "node:fs";
+import { McpServer } from "@modelcontextprotocol/server";
+import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills";
+import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
 
-const SkillsListRequestSchema = RequestSchema.extend({
-  method: z.literal("skills/list"),
-  params: z.object({ cursor: z.string().optional() }).optional(),
-});
-
-const SkillsGetRequestSchema = RequestSchema.extend({
-  method: z.literal("skills/get"),
-  params: z.object({ uri: z.string() }),
-});
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+  name: string;
+  version: string;
+};
+export const NAME = pkg.name;
+export const VERSION = pkg.version;
 
 /**
- * Result shapes for `skills/list` / `skills/get`, per SEP-2640. Exported so
- * callers (this repo's own demo and tests included) get real runtime
- * validation of what comes back over the wire, instead of an `any` cast.
+ * `ttlMs` + `cacheScope` for every cacheable result (2026-07-28). The catalog
+ * is read once at startup and is the same for every caller: public, five
+ * minutes (the spec's own example value). A file edited on disk after startup
+ * is refused by the SDK rather than served unverified.
  */
-export const SkillEntryResultSchema = z.object({
-  uri: z.string(),
-  frontmatter: z.record(z.string(), z.unknown()),
-  resources: z.union([
-    z.array(z.object({ uri: z.string(), digest: z.string(), size: z.number() })),
-    z.literal("dynamic"),
-  ]),
-});
-const CacheableResultSchema = z.object({
-  ttlMs: z.number().int().nonnegative(),
-  cacheScope: z.enum(["public", "private"]),
-});
-export const SkillsListResultSchema = CacheableResultSchema.extend({
-  resultType: z.literal("complete"),
-  skills: z.array(SkillEntryResultSchema),
-});
-export const SkillsGetResultSchema = CacheableResultSchema.extend({
-  resultType: z.literal("complete"),
-  skill: SkillEntryResultSchema,
-});
+export const CACHE_HINT = { ttlMs: 300_000, cacheScope: "public" } as const;
 
-/**
- * `ttlMs` + `cacheScope` on `skills/list` and `skills/get` (both extend
- * `CacheableResult`, REQUIRED in the Beta spec). The index is built once at
- * startup and is the same for every caller, so: public, five minutes (the
- * spec's own example value).
- */
-export const CACHE_HINTS = { ttlMs: 300_000, cacheScope: "public" } as const;
+/** Reads every skill under `root` (a folder of skill folders, each with a SKILL.md). */
+export function loadFolder(root: string): Promise<SkillCatalog> {
+  return loadSkills(root, { cacheHint: CACHE_HINT });
+}
 
-export function createServer(index: SkillIndex): Server {
-  const server = new Server(
+/** One server instance serving `skills`; `serveStdio` calls this once per connection. */
+export function createServer(skills: SkillCatalog): McpServer {
+  const mcp = new McpServer(
     { name: NAME, version: VERSION },
     {
-      capabilities: {
-        resources: {},
-        extensions: { [SKILLS_EXTENSION_ID]: {} },
+      cacheHints: {
+        "resources/list": CACHE_HINT,
+        "resources/templates/list": CACHE_HINT,
+        "server/discover": CACHE_HINT,
       },
     },
   );
-
-  // ── Standard MCP resources — every skill file, for clients that don't
-  //    know about the skills extension at all. ─────────────────────────
-  server.setRequestHandler(ListResourcesRequestSchema, async () => ({
-    resources: [...index.filesByUri.values()].map((f) => ({
-      uri: f.uri,
-      name: f.uri.slice("skill://".length),
-      mimeType: f.mimeType,
-    })),
-  }));
-
-  server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({
-    resourceTemplates: [],
-  }));
-
-  server.setRequestHandler(ReadResourceRequestSchema, async (req) => {
-    const file = index.filesByUri.get(req.params.uri);
-    if (!file) {
-      throw new McpError(ErrorCode.InvalidParams, `unknown resource: ${req.params.uri}`);
-    }
-    const bytes = await readFile(file.absPath);
-    const isText =
-      file.mimeType.startsWith("text/") ||
-      file.mimeType === "application/json" ||
-      file.mimeType === "application/yaml";
-    return {
-      contents: [
-        isText
-          ? { uri: file.uri, mimeType: file.mimeType, text: bytes.toString("utf8") }
-          : { uri: file.uri, mimeType: file.mimeType, blob: bytes.toString("base64") },
-      ],
-    };
-  });
-
-  // ── SEP-2640: Skills Extension ────────────────────────────────────────
-  server.setRequestHandler(SkillsListRequestSchema, async () => ({
-    resultType: "complete" as const,
-    ...CACHE_HINTS,
-    skills: index.entries,
-  }));
-
-  server.setRequestHandler(SkillsGetRequestSchema, async (req) => {
-    const entry = index.entryByUri.get(req.params.uri);
-    if (!entry) {
-      throw new McpError(ErrorCode.InvalidParams, `unknown skill: ${req.params.uri}`);
-    }
-    return { resultType: "complete" as const, ...CACHE_HINTS, skill: entry };
-  });
-
-  return server;
+  skills.attach(mcp);
+  return mcp;
 }
-
-export { buildSkillIndex } from "./skills.js";
-export type { SkillEntry, SkillFile, SkillIndex, SkillResource } from "./skills.js";

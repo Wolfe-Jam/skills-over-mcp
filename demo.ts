@@ -1,43 +1,43 @@
 /**
- * Real end-to-end demo: spawns the built server over stdio, connects a real
- * MCP client, and drives every method this server implements. `npm run demo`
- * (after `npm run build`) — not a unit test, a live proof the wire protocol
- * actually works, digests included.
+ * Real end-to-end demo: spawns the built server over stdio, connects the
+ * official MCP client on protocol 2026-07-28, and loads a skill the way a host
+ * does. `npm run demo` (after `npm run build`): not a unit test, a live proof
+ * that the wire works, digests included.
  */
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { SkillsGetResultSchema, SkillsListResultSchema } from "./src/server.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 
-const transport = new StdioClientTransport({
-  command: process.execPath,
-  args: ["dist/bin.js"],
-});
-const client = new Client({ name: "skills-over-mcp-demo", version: "0" }, { capabilities: {} });
-await client.connect(transport);
+const client = new Client(
+  { name: "skills-over-mcp-demo", version: "0" },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+);
+await client.connect(
+  new StdioClientTransport({ command: process.execPath, args: ["dist/bin.js", "--examples"] }),
+);
 
-console.log("server:", client.getServerVersion());
+console.log("protocol era:", client.getProtocolEra());
 console.log("capabilities:", JSON.stringify(client.getServerCapabilities()));
 
-// skills/list and skills/get aren't in the SDK's built-in convenience methods
-// yet (SEP-2640 hasn't landed there) — call them via the generic escape
-// hatch, with a real schema so the response is validated, not just cast.
+const skills = new SkillsClient(client);
 
-// Discovery: skills/list surfaces everything this server serves. It's
-// legitimately 7 skills here (real content, not padding) — that's the
-// protocol doing its job, not something this demo needs to narrate.
-const list = await client.request({ method: "skills/list", params: {} }, SkillsListResultSchema);
-console.log(`skills/list -> discovered ${list.skills.length} skills`);
-
-// The worked example: one skill, shown in full.
-const get = await client.request(
-  { method: "skills/get", params: { uri: "skill://faf-context/SKILL.md" } },
-  SkillsGetResultSchema,
+// Discovery: one entry per skill, with its frontmatter and a digest-pinned
+// manifest of its files. Listing reads no file.
+const { skills: entries } = await skills.list();
+console.log(
+  `skills/list -> ${entries.length} skills:`,
+  entries.map((e) => e.frontmatter.name).join(", "),
 );
-console.log("skills/get(faf-context) ->", JSON.stringify(get.skill, null, 2));
 
-const read = await client.readResource({ uri: "skill://faf-context/SKILL.md" });
-const body = "text" in read.contents[0] ? read.contents[0].text : "<binary>";
-console.log("resources/read ->", body.slice(0, 80) + "...");
+// The worked example: one skill's entry, in full, as skills/get returns it.
+const got = await skills.get("skill://faf-context/SKILL.md");
+console.log("skills/get(faf-context) ->", JSON.stringify(got, null, 2));
+
+// Loading: read SKILL.md; the client checks size, SHA-256 digest and
+// frontmatter against the entry before handing it over.
+const entry = entries.find((e) => e.frontmatter.name === "faf-context")!;
+const file = await skills.read(entry);
+console.log(`read ${entry.uri} -> verified: ${file.verified}, ${file.text?.length ?? 0} chars`);
 
 await client.close();
 console.log("DEMO OK");

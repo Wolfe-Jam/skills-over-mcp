@@ -1,37 +1,76 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildSkillIndex, createServer } from "./server.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { NAME, VERSION, createServer, loadFolder } from "./server.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-/** `dist/` at runtime, `src/` under tsx — both are one up from this file. */
-const packageRoot = join(here, "..");
+/** `dist/` at runtime, `src/` under tsx: both are one up from this file. */
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const USAGE = `${NAME}: serve a folder of Agent Skills over MCP (the Skills extension)
+
+Usage:
+  ${NAME} <folder>       serve every skill under <folder> (sub-folders, each with a SKILL.md)
+  ${NAME} --examples     serve the bundled example skills
+  ${NAME} --help | --version
+
+<folder> can also be set with SKILLS_OVER_MCP_ROOT. Speaks MCP over stdio:
+2026-07-28 (server/discover) and 2025-era (initialize).`;
+
+function fail(message: string, code: number): never {
+  console.error(`${NAME}: ${message}`);
+  process.exit(code);
+}
 
 const args = process.argv.slice(2);
 if (args.includes("--help") || args.includes("-h")) {
-  console.error(
-    "skills-over-mcp — serves a folder of Agent Skills (SKILL.md) over MCP (SEP-2640)\n\n" +
-      "Usage: skills-over-mcp [folder] [--help] [--version]\n\n" +
-      "folder: a directory whose immediate subdirectories are skills. If omitted,\n" +
-      "        SKILLS_OVER_MCP_ROOT is used, then this package's bundled examples/skills/\n" +
-      "        (real content from Wolfe-Jam/faf-skills, not a synthetic demo).",
-  );
+  console.log(USAGE);
   process.exit(0);
 }
 if (args.includes("--version") || args.includes("-V")) {
-  const { VERSION } = await import("./constants.js");
-  console.error(VERSION);
+  console.log(VERSION);
   process.exit(0);
 }
+const unknown = args.find((a) => a.startsWith("-") && a !== "--examples");
+if (unknown) fail(`unknown option ${unknown}\n\n${USAGE}`, 2);
+const positional = args.filter((a) => !a.startsWith("-"));
+if (positional.length > 1) fail(`expected one folder, got ${positional.length}\n\n${USAGE}`, 2);
+if (positional.some((a) => !a.trim())) fail(`no folder given\n\n${USAGE}`, 2);
+if (args.includes("--examples") && positional.length > 0) {
+  fail(`pass a folder or --examples, not both\n\n${USAGE}`, 2);
+}
 
-const folder = args.find((a) => !a.startsWith("-"));
-const root = folder
-  ? resolve(folder)
-  : (process.env.SKILLS_OVER_MCP_ROOT ?? join(packageRoot, "examples/skills"));
+// An empty or blank value (an unset variable in a host config) counts as no folder,
+// never as the current directory. A folder argument, even a blank one, wins over the
+// environment variable; real names are used as given, untrimmed.
+const envRoot = process.env.SKILLS_OVER_MCP_ROOT;
+const given =
+  positional.length > 0 ? positional[0]! : envRoot !== undefined && envRoot.trim() ? envRoot : "";
+if (!args.includes("--examples") && !given.trim()) fail(`no folder given\n\n${USAGE}`, 2);
+const root = args.includes("--examples") ? join(packageRoot, "examples/skills") : resolve(given);
 
-const index = await buildSkillIndex(root);
-const server = createServer(index);
-const transport = new StdioServerTransport();
-console.error(`skills-over-mcp: serving ${index.entries.length} skill(s) from ${root}`);
-await server.connect(transport);
+let isFolder = false;
+try {
+  isFolder = statSync(root).isDirectory();
+} catch {
+  // reported below
+}
+if (!isFolder) fail(`not a folder: ${root}`, 1);
+
+let skills;
+try {
+  skills = await loadFolder(root);
+} catch (error) {
+  fail(`could not load skills from ${root}: ${(error as Error).message}`, 1);
+}
+if (skills.entries.length === 0) {
+  fail(
+    `no skills found in ${root}: expected sub-folders that each hold a SKILL.md ` +
+      `(if ${root} is itself one skill, pass its parent folder)`,
+    1,
+  );
+}
+
+console.error(`${NAME}: serving ${skills.entries.length} skill(s) from ${root}`);
+serveStdio(() => createServer(skills));

@@ -2,7 +2,7 @@
   "name": "skills-over-mcp",
   "version": "0.1.0",
   "mcpName": "io.github.Wolfe-Jam/skills-over-mcp",
-  "description": "A community server for the MCP Skills extension (SEP-2640): serve any folder of Agent Skills over MCP. Not affiliated with the Skills Over MCP Working Group.",
+  "description": "A community server for the MCP Skills extension: serve any folder of Agent Skills over MCP. Not affiliated with the Skills Over MCP Working Group.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -25,13 +25,12 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "files": [
     "dist",
     "examples",
     "README.md",
-    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -40,6 +39,7 @@
     "start": "node dist/bin.js",
     "dev": "tsx src/bin.ts",
     "demo": "tsx demo.ts",
+    "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test && npm run demo",
     "test": "node --import tsx --test \"test/*.test.ts\"",
     "test:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=90 --test-coverage-functions=85 --test-coverage-branches=80 \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
@@ -48,12 +48,11 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "yaml": "^2.9.0",
-    "zod": "^4.0"
+    "@modelcontextprotocol/server": "~2.5.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "~2.5.0",
     "@types/node": "^26.2.0",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
