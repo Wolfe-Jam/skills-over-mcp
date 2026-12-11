@@ -29,7 +29,7 @@ human_context:
   what: "A community server for the MCP Skills extension: serve any folder of Agent Skills over MCP."
   why: "So any folder of Agent Skills can be served to MCP hosts, with the Skills extension's digests, caching and naming rules handled."
   where: "npm; runs locally over stdio, started by any MCP host."
-  when: "Beta: meets the Skills extension Beta revision since Dec 2026; built Sep 2026."
+  when: "First release (0.1), Dec 2026: meets the Skills extension Beta revision; built Sep 2026."
   how: "Wraps the official TypeScript SDK's Skills extension: reads the folder once at startup, pins every file with a SHA-256 digest, and serves MCP 2026-07-28 and 2025-era hosts over stdio."
 monorepo:
   packages_count: slotignored
