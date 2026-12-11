@@ -75,3 +75,15 @@ test("cli: a folder and --examples together is a usage error", () => {
   assert.equal(r.code, 2);
   assert.match(r.stderr, /not both/);
 });
+
+test("cli: a blank folder argument wins over SKILLS_OVER_MCP_ROOT and is still a usage error", () => {
+  const r = runCli(["  "], { SKILLS_OVER_MCP_ROOT: EXAMPLES });
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /no folder given/);
+});
+
+test("cli: a blank folder argument with --examples says no folder given", () => {
+  const r = runCli(["", "--examples"]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /no folder given/);
+});

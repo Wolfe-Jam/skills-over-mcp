@@ -36,15 +36,19 @@ const unknown = args.find((a) => a.startsWith("-") && a !== "--examples");
 if (unknown) fail(`unknown option ${unknown}\n\n${USAGE}`, 2);
 const positional = args.filter((a) => !a.startsWith("-"));
 if (positional.length > 1) fail(`expected one folder, got ${positional.length}\n\n${USAGE}`, 2);
+if (positional.some((a) => !a.trim())) fail(`no folder given\n\n${USAGE}`, 2);
 if (args.includes("--examples") && positional.length > 0) {
   fail(`pass a folder or --examples, not both\n\n${USAGE}`, 2);
 }
 
 // An empty or blank value (an unset variable in a host config) counts as no folder,
-// never as the current directory.
-const given = positional[0]?.trim() || process.env.SKILLS_OVER_MCP_ROOT?.trim();
-if (!args.includes("--examples") && !given) fail(`no folder given\n\n${USAGE}`, 2);
-const root = args.includes("--examples") ? join(packageRoot, "examples/skills") : resolve(given!);
+// never as the current directory. A folder argument, even a blank one, wins over the
+// environment variable; real names are used as given, untrimmed.
+const envRoot = process.env.SKILLS_OVER_MCP_ROOT;
+const given =
+  positional.length > 0 ? positional[0]! : envRoot !== undefined && envRoot.trim() ? envRoot : "";
+if (!args.includes("--examples") && !given.trim()) fail(`no folder given\n\n${USAGE}`, 2);
+const root = args.includes("--examples") ? join(packageRoot, "examples/skills") : resolve(given);
 
 let isFolder = false;
 try {
