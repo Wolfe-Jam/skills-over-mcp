@@ -1,5 +1,5 @@
 /**
- * mcp-skills-server — serves a directory of Agent Skills (SKILL.md) over
+ * skills-over-mcp — serves a directory of Agent Skills (SKILL.md) over
  * MCP, per SEP-2640 ("Skills Extension",
  * https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2640):
  *
@@ -52,14 +52,26 @@ export const SkillEntryResultSchema = z.object({
     z.literal("dynamic"),
   ]),
 });
-export const SkillsListResultSchema = z.object({
+const CacheableResultSchema = z.object({
+  ttlMs: z.number().int().nonnegative(),
+  cacheScope: z.enum(["public", "private"]),
+});
+export const SkillsListResultSchema = CacheableResultSchema.extend({
   resultType: z.literal("complete"),
   skills: z.array(SkillEntryResultSchema),
 });
-export const SkillsGetResultSchema = z.object({
+export const SkillsGetResultSchema = CacheableResultSchema.extend({
   resultType: z.literal("complete"),
   skill: SkillEntryResultSchema,
 });
+
+/**
+ * `ttlMs` + `cacheScope` on `skills/list` and `skills/get` (both extend
+ * `CacheableResult`, REQUIRED in the Beta spec). The index is built once at
+ * startup and is the same for every caller, so: public, five minutes (the
+ * spec's own example value).
+ */
+export const CACHE_HINTS = { ttlMs: 300_000, cacheScope: "public" } as const;
 
 export function createServer(index: SkillIndex): Server {
   const server = new Server(
@@ -108,6 +120,7 @@ export function createServer(index: SkillIndex): Server {
   // ── SEP-2640: Skills Extension ────────────────────────────────────────
   server.setRequestHandler(SkillsListRequestSchema, async () => ({
     resultType: "complete" as const,
+    ...CACHE_HINTS,
     skills: index.entries,
   }));
 
@@ -116,7 +129,7 @@ export function createServer(index: SkillIndex): Server {
     if (!entry) {
       throw new McpError(ErrorCode.InvalidParams, `unknown skill: ${req.params.uri}`);
     }
-    return { resultType: "complete" as const, skill: entry };
+    return { resultType: "complete" as const, ...CACHE_HINTS, skill: entry };
   });
 
   return server;

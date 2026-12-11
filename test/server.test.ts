@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -118,4 +119,20 @@ test("resources/list: every skill file is discoverable as a plain resource too",
   assert.equal(resources.length, 7); // one SKILL.md per example skill, all flat
   assert.ok(resources.every((r) => r.uri.startsWith("skill://")));
   assert.ok(resources.some((r) => r.uri === "skill://faf-context/SKILL.md"));
+});
+
+test("skills/list and skills/get carry ttlMs + cacheScope (CacheableResult, REQUIRED in the Beta spec)", async () => {
+  const client = await connected();
+  const loose = z.looseObject({});
+  const list = await client.request({ method: "skills/list", params: {} }, loose);
+  const get = await client.request(
+    { method: "skills/get", params: { uri: "skill://faf-context/SKILL.md" } },
+    loose,
+  );
+  for (const result of [list, get]) {
+    assert.equal(typeof result.ttlMs, "number");
+    assert.ok((result.ttlMs as number) >= 0);
+    assert.ok(["public", "private"].includes(result.cacheScope as string));
+  }
+  await client.close();
 });

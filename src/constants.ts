@@ -1,4 +1,4 @@
-export const NAME = "mcp-skills-server";
+export const NAME = "skills-over-mcp";
 export const VERSION = "0.1.0";
 
 /** The extension identifier declared in `initialize`'s capabilities, per SEP-2640. */
