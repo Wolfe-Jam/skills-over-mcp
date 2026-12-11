@@ -1,0 +1,52 @@
+faf_version: "3.0"
+project:
+  name: skills-over-mcp
+  goal: "A community server for the MCP Skills extension: serve any folder of Agent Skills (SKILL.md) over MCP, with one command."
+  main_language: TypeScript
+  type: mcp
+stack:
+  frontend: slotignored
+  css_framework: slotignored
+  ui_library: slotignored
+  state_management: slotignored
+  backend: "MCP SDK (TS): @modelcontextprotocol/server, its Skills extension"
+  api_type: "MCP (stdio): 2026-07-28 and 2025-era"
+  runtime: Node.js >=22
+  database: slotignored  # skills are read from a folder, not a DB
+  connection: slotignored  # no database
+  hosting: "npm (npx skills-over-mcp <folder>)"
+  build: TypeScript (tsc)
+  cicd: GitHub Actions
+  monorepo_tool: slotignored
+  package_manager: slotignored
+  workspaces: slotignored
+  admin: slotignored
+  cache: slotignored
+  search: slotignored
+  storage: slotignored
+human_context:
+  who: "Developers and teams who keep Agent Skills in a folder and want any MCP host to load them."
+  what: "A community server for the MCP Skills extension: serve any folder of Agent Skills over MCP."
+  why: "So any folder of Agent Skills can be served to MCP hosts, with the Skills extension's digests, caching and naming rules handled."
+  where: "npm; runs locally over stdio, started by any MCP host."
+  when: "Beta: meets the Skills extension Beta revision since Dec 2026; built Sep 2026."
+  how: "Wraps the official TypeScript SDK's Skills extension: reads the folder once at startup, pins every file with a SHA-256 digest, and serves MCP 2026-07-28 and 2025-era hosts over stdio."
+monorepo:
+  packages_count: slotignored
+  build_orchestrator: slotignored
+  versioning_strategy: slotignored
+  shared_configs: slotignored
+  remote_cache: slotignored
+tech_stack:
+  - TypeScript
+  - "@modelcontextprotocol/server"
+key_files:
+  - package.json
+  - README.md
+  - tsconfig.json
+commands:
+  build: npm run build
+  test: npm run test
+  lint: npm run lint
+  dev: npm run dev
+  start: npm run start
