@@ -12,7 +12,7 @@ const transport = new StdioClientTransport({
   command: process.execPath,
   args: ["dist/bin.js"],
 });
-const client = new Client({ name: "mcp-skills-server-demo", version: "0" }, { capabilities: {} });
+const client = new Client({ name: "skills-over-mcp-demo", version: "0" }, { capabilities: {} });
 await client.connect(transport);
 
 console.log("server:", client.getServerVersion());

@@ -1,8 +1,8 @@
 {
-  "name": "mcp-skills-server",
+  "name": "skills-over-mcp",
   "version": "0.1.0",
-  "mcpName": "io.github.Wolfe-Jam/mcp-skills-server",
-  "description": "Serves a directory of Agent Skills (SKILL.md) over MCP, per SEP-2640 (Skills Extension) — skills/list, skills/get, and skill:// resources with real digests.",
+  "mcpName": "io.github.Wolfe-Jam/skills-over-mcp",
+  "description": "A community server for the MCP Skills extension (SEP-2640): serve any folder of Agent Skills over MCP. Not affiliated with the Skills Over MCP Working Group.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -14,9 +14,8 @@
   "author": "James Wolfe",
   "license": "MIT",
   "type": "module",
-  "private": true,
   "bin": {
-    "mcp-skills-server": "dist/bin.js"
+    "skills-over-mcp": "dist/bin.js"
   },
   "main": "dist/server.js",
   "types": "dist/server.d.ts",
@@ -65,7 +64,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Wolfe-Jam/mcp-skills-server.git"
+    "url": "git+https://github.com/Wolfe-Jam/skills-over-mcp.git"
   },
-  "homepage": "https://github.com/Wolfe-Jam/mcp-skills-server"
+  "homepage": "https://github.com/Wolfe-Jam/skills-over-mcp"
 }

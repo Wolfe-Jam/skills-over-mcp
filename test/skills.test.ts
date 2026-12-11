@@ -18,7 +18,7 @@ const EXAMPLE_SKILL_NAMES = [
 ];
 
 function scratch(files: Record<string, string>): { root: string; cleanup: () => void } {
-  const root = mkdtempSync(join(tmpdir(), "mcp-skills-server-"));
+  const root = mkdtempSync(join(tmpdir(), "skills-over-mcp-"));
   for (const [relPath, body] of Object.entries(files)) {
     const full = join(root, relPath);
     mkdirSync(join(full, ".."), { recursive: true });
