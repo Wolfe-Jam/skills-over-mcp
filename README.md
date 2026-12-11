@@ -80,8 +80,10 @@ To try it without a folder of your own, `npx skills-over-mcp --examples` serves 
 - **Cache hints** on 2026-07-28 results: `ttlMs: 300000`, `cacheScope: "public"`. The folder is read once, at
   startup.
 
-Skipped with a warning on stderr: a skill whose name breaks the naming rules, and a skill that contains a symlink.
-Hidden files and folders are never served.
+A skill that breaks the [Agent Skills format](https://agentskills.io/specification) is skipped: a name that breaks
+the naming rules or differs from its folder name, malformed frontmatter, or a symlink inside it. Each skip is
+reported on stderr with its reason; some hosts hide that output. Hidden files and folders are never served. A
+skill over the spec's limits (512 files or 16 MiB) is still served, with a warning on stderr.
 
 ## Options
 

@@ -57,3 +57,21 @@ test("cli: pointing at one skill folder hints at its parent", () => {
   assert.equal(r.code, 1);
   assert.match(r.stderr, /pass its parent folder/);
 });
+
+test("cli: an empty folder argument is a usage error, not the current directory", () => {
+  const r = runCli([""]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /no folder given/);
+});
+
+test("cli: two folders is a usage error", () => {
+  const r = runCli([EXAMPLES, EXAMPLES]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /expected one folder, got 2/);
+});
+
+test("cli: a folder and --examples together is a usage error", () => {
+  const r = runCli([EXAMPLES, "--examples"]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /not both/);
+});

@@ -40,13 +40,11 @@ if (args.includes("--examples") && positional.length > 0) {
   fail(`pass a folder or --examples, not both\n\n${USAGE}`, 2);
 }
 
-const envRoot = process.env.SKILLS_OVER_MCP_ROOT?.trim();
-const root = args.includes("--examples")
-  ? join(packageRoot, "examples/skills")
-  : resolve(positional[0] ?? envRoot ?? "");
-if (!args.includes("--examples") && positional.length === 0 && !envRoot) {
-  fail(`no folder given\n\n${USAGE}`, 2);
-}
+// An empty or blank value (an unset variable in a host config) counts as no folder,
+// never as the current directory.
+const given = positional[0]?.trim() || process.env.SKILLS_OVER_MCP_ROOT?.trim();
+if (!args.includes("--examples") && !given) fail(`no folder given\n\n${USAGE}`, 2);
+const root = args.includes("--examples") ? join(packageRoot, "examples/skills") : resolve(given!);
 
 let isFolder = false;
 try {
