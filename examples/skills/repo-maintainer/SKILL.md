@@ -1,8 +1,23 @@
 ---
 name: repo-maintainer
-description: Championship-grade repository maintenance. Audits for test artifacts, dependency issues, CI/CD health, documentation sync, and FAF alignment. Generates prioritized cleanup plans. Use when repos need deep cleaning or ongoing maintenance.
+description: 'Audits leftover test artifacts, dependencies, CI workflows, docs that have drifted from the code, git hygiene and FAF alignment, then writes a cleanup plan ordered by impact. Use when someone wants a repository cleaned up or checked: "clean up this repo", "audit the repo", "health check before the release". Changes nothing without approval.'
 license: MIT
 ---
+
+<!-- faf:start -->
+```yaml
+v: 1
+needs: [git, "npx (for depcheck and npm outdated)", "faf-cli, for the FAF alignment check"]
+reads: [the repository, dependencies, CI workflows, docs, git history]
+writes:
+  - "the health report and the cleanup plan"
+  - "approved changes only, after an explicit yes"
+network: ["registry.npmjs.org (read: depcheck, npm outdated)"]
+publishes: false
+done_when: "the health report and the cleanup plan, ordered by impact, are written; nothing changed without approval"
+project: project.faf
+```
+<!-- faf:end -->
 
 # Repo Maintainer - Championship Repository Hygiene
 
@@ -13,7 +28,7 @@ license: MIT
 ## When to Use This Skill
 
 Activate when:
-- User types `/repo-maintainer` or `/maintain`
+- User types `/repo-maintainer`
 - User says "clean up this repo" or "audit the repo"
 - Starting maintenance on a repository
 - After major refactoring or before releases
@@ -22,7 +37,7 @@ Activate when:
 
 ## What This Skill Does
 
-### 🔍 **Phase 1: Comprehensive Audit**
+### **Phase 1: Comprehensive Audit**
 
 Systematically checks 7 critical areas:
 
@@ -72,7 +87,7 @@ Secrets/tokens properly configured
 
 **Common Fixes:**
 - Remove EOL runtimes (e.g. Node 16) from release workflows
-- Align Node versions across all workflows (e.g. 18/20/22)
+- Align Node versions across all workflows (current LTS lines, e.g. 22/24)
 - Pin packages that break under ESM resolution
 
 #### 4. **Documentation Sync**
@@ -87,7 +102,7 @@ Links not broken (404 checks)
 
 **FAF-Specific:**
 - project.faf reflects current state
-- CLAUDE.md bi-sync active
+- CLAUDE.md written from project.faf (`faf sync`, one way)
 - .faf-dna not churning unnecessarily
 
 #### 5. **Git Hygiene**
@@ -104,7 +119,6 @@ Binary files that don't belong
 **Pattern Recognition:**
 ```gitignore
 # Add to .gitignore based on artifacts found
-*.config.mjs
 *.faf.backup
 .faf-dna.tmp
 test-*.faf
@@ -126,7 +140,7 @@ For FAF projects specifically:
 ```yaml
 # Check FAF alignment
 .faf score accuracy (run faf score)
-Bi-sync alignment — CLAUDE.md ↔ .faf (run `faf sync`; mtime auto-direction)
+Sync alignment — .faf → CLAUDE.md (run `faf sync`; one way, writes faf's block only)
 MCP server compliance (if applicable)
 WJTTC test coverage (for faf-cli, MCP servers)
 ```
@@ -134,7 +148,7 @@ WJTTC test coverage (for faf-cli, MCP servers)
 For MCP servers:
 ```bash
 # MCP-specific checks
-package.json has "mcp" field
+package.json has "mcpName" + server.json (MCP Registry)
 Server implements required tools
 Tests cover all tool endpoints
 README has MCP installation instructions
@@ -143,29 +157,29 @@ Registry listing accurate (npm + MCP registry)
 
 ---
 
-### 🛠️ **Phase 2: Cleanup Plan Generation**
+### **Phase 2: Cleanup Plan Generation**
 
 After audit, generate prioritized task list:
 
 ```markdown
-# 🏎️ REPO HEALTH REPORT: faf-cli
+# REPO HEALTH REPORT: faf-cli
 
 **Overall Score:** 85% ◇ Bronze
 **Status:** Production-ready with minor cleanup needed
 
 ---
 
-## 🚨 CRITICAL (Fix Now)
+## CRITICAL (Fix Now)
 
 ### 1. Security: `open@10` breaking CI/CD
 - **Impact:** Release pipeline failing
-- **Fix:** Pin to `open@8.4.2` ✅ FIXED
+- **Fix:** Pin to `open@8.4.2` (fixed)
 - **Effort:** 5 minutes
 - **Auto-fix:** Available
 
 ---
 
-## ⚠️  MEDIUM (This Week)
+## MEDIUM (This Week)
 
 ### 3. .gitignore Gaps
 - **Issue:** `*.config.mjs`, `*.faf` test files not ignored
@@ -179,7 +193,7 @@ After audit, generate prioritized task list:
 
 ---
 
-## ℹ️  LOW (Nice to Have)
+## LOW (Nice to Have)
 
 ### 6. README Links
 - **Issue:** 2 broken links to old docs
@@ -192,7 +206,7 @@ After audit, generate prioritized task list:
 
 ---
 
-## ✅ EXCELLENT
+## EXCELLENT
 
 - Test coverage: 799/799 passing
 - TypeScript strict mode: enabled
@@ -203,28 +217,28 @@ After audit, generate prioritized task list:
 
 ---
 
-## 🎯 RECOMMENDED ACTIONS
+## RECOMMENDED ACTIONS
 
-**Quick wins:** .gitignore + CHANGELOG entry + README links + safe `npm update`.
+**Quick wins:** .gitignore + CHANGELOG entry + README links + a reviewed `npm update`.
 **This week:** triage TODOs, remove unused deps, bump patch.
 **Monthly:** full dependency audit, large-file scan, perf baseline.
 
 ---
 
-## 🔧 AUTO-FIX AVAILABLE
+## AUTO-FIX AVAILABLE
 
 I can automatically fix:
-- ✅ .gitignore additions
-- ✅ CHANGELOG draft
-- ✅ Safe dependency updates
-- ✅ Workflow alignment
+- ✓ .gitignore additions
+- ✓ CHANGELOG draft
+- ✓ Safe dependency updates
+- ✓ Workflow alignment
 
 **Run auto-fix?** (yes/no)
 ```
 
 ---
 
-### 🤖 **Phase 3: Auto-Fix (Optional)**
+### **Phase 3: Auto-Fix (Optional)**
 
 For safe, non-breaking fixes:
 
@@ -233,26 +247,25 @@ For safe, non-breaking fixes:
 cat >> .gitignore <<EOF
 
 # Auto-added by repo-maintainer
-*.config.mjs
 *.faf.backup
 .faf-dna.tmp
 test-*.faf
 EOF
 
 # 2. Generate CHANGELOG entry from git log
-git log v4.3.3..v4.4.0 --pretty=format:"- %s (%h)" >> CHANGELOG.draft.md
+git log <last-tag>..HEAD --pretty=format:"- %s (%h)" >> CHANGELOG.draft.md   # review, then merge into CHANGELOG.md
 
-# 3. Safe dependency updates (non-breaking)
+# 3. Dependency updates — REVIEW REQUIRED: show the diff and run the tests before committing
 npm update --save
 
 # 4. Create cleanup branch
 git checkout -b repo-maintenance/$(date +%Y-%m-%d)
-git add .gitignore CHANGELOG.md package.json package-lock.json
+git add .gitignore CHANGELOG.draft.md package.json package-lock.json
 git commit -m "chore: repo maintenance - cleanup artifacts and update deps
 
 - Add missing .gitignore patterns
-- Update CHANGELOG with v4.4.0
-- Safe dependency updates (patch/minor only)
+- Draft CHANGELOG entry since the last tag
+- Dependency updates (patch/minor, reviewed and tested)
 
 Generated by /repo-maintainer skill"
 ```
@@ -304,7 +317,7 @@ Never make changes without explicit approval.
 
 ```bash
 # 1. MCP-specific structure
-package.json has "mcp" field
+package.json has "mcpName" + server.json (MCP Registry)
 Server exports via index.ts
 Tools properly registered
 
@@ -329,7 +342,7 @@ npm published version
 
 - [ ] Remove test artifacts
 - [ ] Update dependencies
-- [ ] Align workflows (Node 18/20/22)
+- [ ] Align workflows (supported Node LTS lines only)
 - [ ] Verify MCP tools still work
 - [ ] Update README examples
 - [ ] Check CHANGELOG current
@@ -344,7 +357,7 @@ npm published version
 
 | Score | Tier | Symbol | Status |
 |-------|------|--------|--------|
-| 100% | Trophy | ✪ | Perfect — Gold Code |
+| 100% | Trophy | ✪ | AI is optimized to code |
 | 99% | Gold | ★ | Exceptional |
 | 95% | Silver | ◆ | Top tier |
 | 85% | Bronze | ◇ | Production ready |
@@ -355,7 +368,7 @@ npm published version
 
 The score is **deterministic** — same input → same score, every time. **FAF doesn't lie.**
 
-**Note:** 🍊 **Big Orange** is an **HONOR**, not a score or a badge. It recognizes sustained excellence across multiple criteria; it is never calculated from a single score.
+**Note:** **Big Orange** is an **HONOR**, not a score or a badge. It recognizes sustained excellence across multiple criteria; it is never calculated from a single score.
 
 **Apply These Tiers to:**
 - Overall repo health score
@@ -401,10 +414,10 @@ The score is **deterministic** — same input → same score, every time. **FAF 
 - Document decisions in CLAUDE.md
 
 ### 4. **Automate Where Safe**
-- .gitignore additions ✅
-- CHANGELOG drafts ✅
-- Workflow alignment ✅
-- Breaking changes ❌ (need review)
+- .gitignore additions ✓
+- CHANGELOG drafts ✓
+- Workflow alignment ✓
+- Breaking changes ✗ (need review)
 
 ---
 
@@ -413,7 +426,7 @@ The score is **deterministic** — same input → same score, every time. **FAF 
 ```
 User: /repo-maintainer
 
-Claude: 🏎️ Starting championship repo maintenance audit...
+Claude: Starting championship repo maintenance audit...
 
 [Runs git status]
 [Checks workflows]
@@ -421,7 +434,7 @@ Claude: 🏎️ Starting championship repo maintenance audit...
 [Runs npm outdated]
 [Checks .gitignore]
 
-📊 AUDIT COMPLETE
+AUDIT COMPLETE
 
 Overall Health: 85% ◇ Bronze
 Critical Issues: 2
@@ -429,24 +442,24 @@ Medium Issues: 3
 Low Priority: 5
 
 Top Issues:
-1. 🚨 open@10 breaking CI/CD (auto-fixable)
-2. 🚨 Node 16 in workflows (EOL)
-3. ⚠️  .gitignore missing *.config.mjs
-4. ⚠️  15 outdated dependencies
-5. ⚠️  CHANGELOG missing v4.4.0
+1. [critical] open@10 breaking CI/CD (auto-fixable)
+2. [critical] Node 16 in workflows (EOL)
+3. [medium] .gitignore missing *.faf.backup
+4. [medium] 15 outdated dependencies
+5. [medium] CHANGELOG missing v4.4.0
 
 I can auto-fix items 1, 2, 3, and draft 5.
 Would you like me to proceed? (yes/no)
 
 User: yes
 
-Claude: ✅ Fixing...
+Claude: Fixing...
 [Pins open@8.4.2]
-[Updates workflows to Node 20]
+[Updates workflows to the current Node LTS]
 [Adds .gitignore patterns]
 [Drafts CHANGELOG entry]
 
-✅ Auto-fixes complete!
+✓ Auto-fixes complete!
 
 Remaining manual items:
 - Review 15 dependency updates

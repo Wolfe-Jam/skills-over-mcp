@@ -1,8 +1,23 @@
 ---
 name: wjttc-tester
-description: WJTTC test EXECUTOR + reporter. Runs a test plan, finds and reproduces bugs, audits suite signal integrity, then files a WJTTC report (Brake/Engine/Aero/Tyre/Pit) with a tier verdict. Use when you need to test code, validate functionality, reproduce a failure, or produce a test report. For PLANNING/GENERATING test suites and files, use wjttc-builder instead — this skill runs and reports.
+description: 'First checks that a failing test still means a real failure, then runs the plan, reproduces and root-causes each failure, and writes a WJTTC report sorted by severity (Brake, Engine, Aero, Tyre, Pit) with a verdict. Use when someone wants tests run or a bug chased down: "run the tests and tell me what broke", "reproduce this bug", "can I trust our CI?". Runs and reports; wjttc-builder plans and writes the tests.'
 license: MIT
 ---
+
+<!-- faf:start -->
+```yaml
+v: 1
+needs:
+  - "the project's test runner"
+  - "faf-cli on Node 22+ (not installed: run `npx faf-cli <command>` in place of `faf <command>`)"
+reads: [the test plan, the tests, CI results, the code under test]
+writes: ["the WJTTC report in ./wjttc-reports/ (or a path the user gives)"]
+network: []
+publishes: false
+done_when: "every test has run, each failure is reproduced and root-caused, and the WJTTC report is saved with its verdict"
+project: project.faf
+```
+<!-- faf:end -->
 
 # WJTTC Championship Tester
 
@@ -22,13 +37,13 @@ Apply championship-grade standards to software testing. When brakes must work, s
 
 Triage every test by blast radius. The first three set severity; Tyre and Pit cover durability and the release gate.
 
-| Tier | Symbol | Meaning | Examples |
-|------|--------|---------|----------|
-| **Brake** | 🚨 | Life-critical — failure is catastrophic | data loss, auth bypass, payment errors, destructive ops without confirm |
-| **Engine** | ⚡ | Performance-critical — wrong results / poor UX | API accuracy, data transforms, calculations, format compliance, perf |
-| **Aero** | 🏁 | Polish & edge cases — minor inconvenience | UI quirks, rare message formatting, optional-feature edges, docs |
-| **Tyre** | 🛞 | Durability under load — degradation over time | stress/volume, concurrency, memory growth, large inputs |
-| **Pit** | 🔧 | Release gate — the stop that lets you go | smoke/regression suite, CI green, the WJTTC report filed |
+| Tier | Meaning | Examples |
+|------|---------|----------|
+| **Brake** | Life-critical — failure is catastrophic | data loss, auth bypass, payment errors, destructive ops without confirm |
+| **Engine** | Performance-critical — wrong results / poor UX | API accuracy, data transforms, calculations, format compliance, perf |
+| **Aero** | Polish & edge cases — minor inconvenience | UI quirks, rare message formatting, optional-feature edges, docs |
+| **Tyre** | Durability under load — degradation over time | stress/volume, concurrency, memory growth, large inputs |
+| **Pit** | Release gate — the stop that lets you go | smoke/regression suite, CI green, the WJTTC report filed |
 
 Test Brake first. If the brakes don't work, nothing else matters.
 
@@ -94,7 +109,7 @@ totals: { total: 25, passed: 23, failed: 2, blocked: 0, pass_rate: "92%" }
 
 ## Failures
 - name: "Long-string handling"
-  tier: "Engine ⚡"
+  tier: "Engine"
   status: "FAIL"
   steps: ["...", "..."]
   expected: "Handle gracefully"
@@ -175,4 +190,4 @@ The FAF score is **deterministic** — same input, same score. A test report sho
 
 ---
 
-*Made with 🧡 by wolfejam.dev — "We break things so others never have to know they were broken."*
+*Made by wolfejam.dev — "We break things so others never have to know they were broken."*

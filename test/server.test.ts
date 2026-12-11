@@ -1,138 +1,91 @@
-import { z } from "zod";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
-import {
-  SkillsGetResultSchema,
-  SkillsListResultSchema,
-  buildSkillIndex,
-  createServer,
-} from "../src/server.js";
-import { SKILLS_EXTENSION_ID } from "../src/constants.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import { EXAMPLES, RawSession, REPO } from "./helpers.js";
 
-const EXAMPLES_ROOT = join(import.meta.dirname, "..", "examples", "skills");
+const SKILLS_ID = "io.modelcontextprotocol/skills";
+const BUNDLED = [
+  "faf-context",
+  "faf-expert",
+  "faf-go",
+  "faf-wizard",
+  "repo-maintainer",
+  "wjttc-builder",
+  "wjttc-tester",
+];
 
-function assertInvalidParams(err: unknown): boolean {
-  assert.ok(err instanceof McpError);
-  assert.equal(err.code, ErrorCode.InvalidParams);
-  return true;
-}
-
-async function connected(): Promise<Client> {
-  const index = await buildSkillIndex(EXAMPLES_ROOT);
-  const server = createServer(index);
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "t", version: "0" }, { capabilities: {} });
-  await Promise.all([server.connect(b), client.connect(a)]);
-  return client;
-}
-
-test("server: declares the io.modelcontextprotocol/skills extension capability", async () => {
-  const client = await connected();
-  const caps = client.getServerCapabilities();
-  assert.ok(
-    caps?.extensions?.[SKILLS_EXTENSION_ID],
-    "skills extension capability must be declared",
-  );
-  await client.close();
-});
-
-test("server: a server declaring the skills extension MUST also declare resources (spec, 2026-09-13 rev)", async () => {
-  const client = await connected();
-  const caps = client.getServerCapabilities();
-  assert.ok(
-    caps?.resources,
-    "resources capability must be declared alongside the skills extension",
-  );
-  await client.close();
-});
-
-test("skills/list: returns every bundled skill with resultType complete", async () => {
-  const client = await connected();
-  const result = await client.request(
-    { method: "skills/list", params: {} },
-    SkillsListResultSchema,
-  );
-  assert.equal(result.resultType, "complete");
-  assert.equal(result.skills.length, 7);
-  const names = result.skills.map((s) => s.frontmatter.name).sort();
-  assert.deepEqual(names, [
-    "faf-context",
-    "faf-expert",
-    "faf-go",
-    "faf-wizard",
-    "repo-maintainer",
-    "wjttc-builder",
-    "wjttc-tester",
-  ]);
-  await client.close();
-});
-
-test("skills/get: returns the named skill by its SKILL.md uri", async () => {
-  const client = await connected();
-  const result = await client.request(
-    { method: "skills/get", params: { uri: "skill://faf-context/SKILL.md" } },
-    SkillsGetResultSchema,
-  );
-  assert.equal(result.resultType, "complete");
-  assert.equal(result.skill.frontmatter.name, "faf-context");
-  assert.equal(result.skill.uri, "skill://faf-context/SKILL.md");
-  await client.close();
-});
-
-test("skills/get: an unknown skill uri is InvalidParams (-32602), matching resources/read", async () => {
-  const client = await connected();
-  await assert.rejects(
-    () =>
-      client.request(
-        { method: "skills/get", params: { uri: "skill://nonexistent/SKILL.md" } },
-        SkillsGetResultSchema,
-      ),
-    assertInvalidParams,
-  );
-  await client.close();
-});
-
-test("resources/read: reads a skill file's real bytes back over the wire", async () => {
-  const client = await connected();
-  const { contents } = await client.readResource({ uri: "skill://faf-context/SKILL.md" });
-  assert.equal(contents.length, 1);
-  assert.equal(contents[0].mimeType, "text/markdown");
-  assert.ok("text" in contents[0], "SKILL.md must come back as text, not blob");
-  assert.ok((contents[0] as { text: string }).text.includes("name: faf-context"));
-});
-
-test("resources/read: an unknown skill file uri is InvalidParams (-32602)", async () => {
-  const client = await connected();
-  await assert.rejects(
-    () => client.readResource({ uri: "skill://faf-context/does-not-exist.md" }),
-    assertInvalidParams,
-  );
-});
-
-test("resources/list: every skill file is discoverable as a plain resource too", async () => {
-  const client = await connected();
-  const { resources } = await client.listResources();
-  assert.equal(resources.length, 7); // one SKILL.md per example skill, all flat
-  assert.ok(resources.every((r) => r.uri.startsWith("skill://")));
-  assert.ok(resources.some((r) => r.uri === "skill://faf-context/SKILL.md"));
-});
-
-test("skills/list and skills/get carry ttlMs + cacheScope (CacheableResult, REQUIRED in the Beta spec)", async () => {
-  const client = await connected();
-  const loose = z.looseObject({});
-  const list = await client.request({ method: "skills/list", params: {} }, loose);
-  const get = await client.request(
-    { method: "skills/get", params: { uri: "skill://faf-context/SKILL.md" } },
-    loose,
-  );
-  for (const result of [list, get]) {
-    assert.equal(typeof result.ttlMs, "number");
-    assert.ok((result.ttlMs as number) >= 0);
-    assert.ok(["public", "private"].includes(result.cacheScope as string));
+test("2026-07-28: server/discover declares the skills extension and resources", async () => {
+  const s = new RawSession([EXAMPLES]);
+  try {
+    const { result } = await s.request("server/discover");
+    assert.ok(result);
+    assert.ok((result.supportedVersions as string[]).includes("2026-07-28"));
+    const caps = result.capabilities as Record<string, Record<string, unknown>>;
+    assert.ok(caps.resources);
+    assert.deepEqual(caps.extensions[SKILLS_ID], { directoryRead: true });
+  } finally {
+    s.close();
   }
-  await client.close();
 });
+
+test("2026-07-28: every cacheable result carries resultType, ttlMs 300000 and cacheScope public", async () => {
+  const s = new RawSession([EXAMPLES]);
+  try {
+    const list = (await s.request("skills/list")).result!;
+    const uri = (list.skills as { uri: string }[])[0]!.uri;
+    const results = {
+      "skills/list": list,
+      "skills/get": (await s.request("skills/get", { uri })).result!,
+      "resources/read": (await s.request("resources/read", { uri })).result!,
+      "resources/list": (await s.request("resources/list")).result!,
+    };
+    for (const [method, r] of Object.entries(results)) {
+      assert.equal(r.resultType, "complete", method);
+      assert.equal(r.ttlMs, 300_000, method);
+      assert.equal(r.cacheScope, "public", method);
+    }
+  } finally {
+    s.close();
+  }
+});
+
+test("2026-07-28: an unknown skill uri is -32602", async () => {
+  const s = new RawSession([EXAMPLES]);
+  try {
+    const { error } = await s.request("skills/get", { uri: "skill://nope/SKILL.md" });
+    assert.equal(error?.code, -32602);
+  } finally {
+    s.close();
+  }
+});
+
+for (const era of ["modern", "legacy"] as const) {
+  test(`${era} era: a real client lists the bundled skills and reads one with a verified digest`, async () => {
+    const client = new Client(
+      { name: "test", version: "0" },
+      era === "modern" ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {},
+    );
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ["--import", "tsx", join(REPO, "src", "bin.ts"), EXAMPLES],
+        stderr: "ignore",
+      }),
+    );
+    try {
+      assert.equal(client.getProtocolEra(), era);
+      const skills = new SkillsClient(client);
+      const { skills: entries } = await skills.list();
+      assert.deepEqual(entries.map((e) => e.frontmatter.name).sort(), BUNDLED);
+      const ctx = entries.find((e) => e.frontmatter.name === "faf-context")!;
+      const file = await skills.read(ctx);
+      assert.equal(file.verified, true);
+      assert.match(file.text ?? "", /faf-context/);
+    } finally {
+      await client.close();
+    }
+  });
+}

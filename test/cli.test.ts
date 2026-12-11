@@ -1,0 +1,59 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { EXAMPLES, REPO, runCli } from "./helpers.js";
+
+const VERSION = (
+  JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as { version: string }
+).version;
+
+test("cli: --version prints the package version to stdout", () => {
+  const r = runCli(["--version"]);
+  assert.equal(r.code, 0);
+  assert.equal(r.stdout.trim(), VERSION);
+});
+
+test("cli: --help prints usage to stdout", () => {
+  const r = runCli(["--help"]);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /Usage:/);
+});
+
+test("cli: no folder is a usage error, not the bundled examples", () => {
+  const r = runCli([]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /no folder given/);
+});
+
+test("cli: an empty SKILLS_OVER_MCP_ROOT counts as unset", () => {
+  const r = runCli([], { SKILLS_OVER_MCP_ROOT: "  " });
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /no folder given/);
+});
+
+test("cli: an unknown option is a usage error", () => {
+  const r = runCli(["--root", EXAMPLES]);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /unknown option --root/);
+});
+
+test("cli: a missing folder is a one-line error", () => {
+  const r = runCli([join(tmpdir(), "no-such-skills-folder")]);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /not a folder/);
+  assert.doesNotMatch(r.stderr, /at .*\(node:/);
+});
+
+test("cli: a folder with no skills says what it expected", () => {
+  const r = runCli([mkdtempSync(join(tmpdir(), "skills-over-mcp-empty-"))]);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /no skills found/);
+});
+
+test("cli: pointing at one skill folder hints at its parent", () => {
+  const r = runCli([join(EXAMPLES, "faf-context")]);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /pass its parent folder/);
+});

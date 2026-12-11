@@ -1,8 +1,21 @@
 ---
 name: wjttc-builder
-description: PLAN and GENERATE WJTTC (Championship-Grade) test suites for any project. Analyzes the codebase, classifies components across the WJTTC five tiers (Brake · Engine · Aero · Tyre · Pit), writes a tiered test plan, and scaffolds executable test files. This is the BUILDER — it plans and generates; use wjttc-tester to execute the suite and write reports.
+description: 'Reads the codebase and sorts each part by how bad a failure would be, using the WJTTC tiers (Brake: data loss or security · Engine: wrong results · Aero: edge cases · Tyre: load over time · Pit: the release gate), then writes a test plan in that order and scaffolds the test files. Use when someone wants tests planned or written: "plan tests for this repo", "what should I test first?", "write a test suite for this". Plans and generates; wjttc-tester runs the suite and reports.'
 license: MIT
 ---
+
+<!-- faf:start -->
+```yaml
+v: 1
+needs: ["the project's test runner"]
+reads: [the codebase, "package.json and the main entry points", existing tests]
+writes: ["WJTTC-TEST-SUITE.md", "the scaffolded test files"]
+network: []
+publishes: false
+done_when: "WJTTC-TEST-SUITE.md lists the tests by tier, and the test files are scaffolded"
+project: project.faf
+```
+<!-- faf:end -->
 
 # WJTTC Builder - Championship Test Suite Generator
 
@@ -17,22 +30,22 @@ This skill generates F1-inspired test suites following the WJTTC (Wolfe James Te
 | **Pre-defined** | Test plan before code → improves code quality |
 | **Inline Testing** | Tests/approves at write time → catches bugs at inception |
 | **Layer 1 → Layer 2** | Industry + Expert = GOLD Code |
-| **AI Optimized** | 100% bi-sync with project.faf |
+| **AI Optimized** | Built on project.faf context |
 | **Best Code Possible** | ✪ Championship standard |
 
-## GOLD Code ✨
+## GOLD Code
 
 **Code earns GOLD status when:**
 
 ```
 ┌────────────────────────────────────────┐
-│         ✪ GOLD CODE ✨                │
+│              GOLD CODE                 │
 │  ════════════════════════════════════  │
 │  ✓ Pre-test plan defined               │
 │  ✓ Inline testing at write time        │
 │  ✓ Layer 1: 100% industry coverage     │
 │  ✓ Layer 2: WJTTC expert edge cases    │
-│  ✓ Bi-sync with project.faf            │
+│  ✓ Built on project.faf context        │
 │  ✓ All tests passing                   │
 │  ════════════════════════════════════  │
 │  This code has earned its name.        │
@@ -293,7 +306,7 @@ Pass rate maps to the canonical FAF tier system (the same tiers FAF uses everywh
 
 | Score | Tier | Symbol | Status |
 |-------|------|--------|--------|
-| 100% | Trophy | ✪ | Perfect — Gold Code |
+| 100% | Trophy | ✪ | AI is optimized to code |
 | 99% | Gold | ★ | Exceptional |
 | 95% | Silver | ◆ | Top tier |
 | 85% | Bronze | ◇ | Production ready |
@@ -316,7 +329,7 @@ To generate a test suite for the current project:
 
 ```markdown
 ### T1.1 - [Test Name]
-**Status:** ⏳ PENDING
+**Status:** PENDING
 **Priority:** CRITICAL
 
 | Test | Expected | Actual | Status |
@@ -336,8 +349,8 @@ This skill is the **builder**: it plans and generates. It does **not** run the s
 
 - **Execute + report** → use the `wjttc-tester` skill (it runs tests, finds bugs, writes WJTTC reports).
 - **Audit tier balance** → `faf wjttc` classifies an existing suite across the five tiers and flags untiered tests (`--strict` exits non-zero on any untiered; `--json` for CI). Name your generated tests with a tier word (brake/engine/aero/tyre/pit) so the audit can place them.
-- **Wire CI receipts** → `faf taf setup` installs the TAF receipt printer so each run leaves a verifiable record.
+- **Wire CI receipts** → `faf taf setup` prints the TAF receipt workflow (`--write` creates `.github/workflows/taf.yml`) so each run leaves a verifiable record.
 
 ---
 
-*Championship Testing Standards 🏎️*
+*Championship Testing Standards*
