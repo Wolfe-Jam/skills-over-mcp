@@ -1,0 +1,38 @@
+version: "1.0"
+agent:
+  name: skills-over-mcp
+  displayName: Skills over MCP
+  id: urn:air:wolfe-jam.github.io:agent:skills-over-mcp
+  version: 0.1.1
+  description: "A community server for the MCP Skills extension: serve any folder of Agent Skills (SKILL.md) over MCP, with one command."
+  homepage: https://github.com/Wolfe-Jam/skills-over-mcp
+capabilities:
+  - name: Serve a skills folder
+    type: tool
+    description: skills/list and skills/get for every skill in a folder, each with a digest-pinned manifest of its files
+    tags:
+      - serve a skills folder
+  - name: Verified reads
+    type: tool
+    description: resources/read returns a skill's files; a file edited after startup is refused, not served under its old digest
+    tags:
+      - verified reads
+  - name: Directory reads
+    type: tool
+    description: resources/directory/read lists what a skill's sub-folder holds
+    tags:
+      - directory reads
+endpoints:
+  - protocol: mcp
+    transport: stdio
+    location: skills-over-mcp
+metadata:
+  cards:
+    domain: wolfe-jam.github.io
+    examples:
+      - How do I serve my Agent Skills to an MCP host?
+      - Which server implements the MCP Skills extension Beta?
+      - How do I load skills from a folder over MCP?
+    packages:
+      - registryType: npm
+        identifier: skills-over-mcp
