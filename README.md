@@ -1,5 +1,7 @@
 # Skills over MCP
 
+[![Business card · Get yours →](https://wolfe-jam.github.io/agent-business-card/badge.svg)](https://wolfe-jam.github.io/agent-business-card/?repo=Wolfe-Jam/skills-over-mcp)
+
 A community server for the MCP Skills extension: serve any folder of
 [Agent Skills](https://agentskills.io/specification) (`SKILL.md`) over MCP, with one command.
 
@@ -57,7 +59,7 @@ What a host gets back for one skill (`skills/get` on MCP 2026-07-28, real output
   "_meta": {
     "io.modelcontextprotocol/serverInfo": {
       "name": "skills-over-mcp",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   }
 }
@@ -92,6 +94,7 @@ skill over the spec's limits (512 files or 16 MiB) is still served, with a warni
 skills-over-mcp <folder>       serve every skill under <folder>
 skills-over-mcp --examples     serve the bundled example skills
 skills-over-mcp --help | --version
+skills-over-mcp -- <folder>    a folder whose name starts with "-"
 ```
 
 `SKILLS_OVER_MCP_ROOT` can stand in for `<folder>`.

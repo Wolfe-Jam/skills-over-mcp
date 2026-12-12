@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EXAMPLES, REPO, runCli } from "./helpers.js";
@@ -86,4 +86,12 @@ test("cli: a blank folder argument with --examples says no folder given", () => 
   const r = runCli(["", "--examples"]);
   assert.equal(r.code, 2);
   assert.match(r.stderr, /no folder given/);
+});
+
+test("cli: -- ends the options, so a folder name may start with a dash", () => {
+  const dashed = join(mkdtempSync(join(tmpdir(), "skills-over-mcp-dash-")), "-skills");
+  mkdirSync(join(dashed, "dash"), { recursive: true });
+  writeFileSync(join(dashed, "dash", "SKILL.md"), "---\nname: dash\ndescription: d\n---\n");
+  const r = runCli(["--", dashed]);
+  assert.match(r.stderr, /serving 1 skill\(s\)/);
 });

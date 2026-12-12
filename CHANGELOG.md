@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12)
+
+- `--` ends the options, so a folder whose name starts with `-` can be served: `skills-over-mcp -- -skills`.
+- A business card (`agent.fafa`) and its README badge.
+- Published from GitHub Actions through npm Trusted Publishing, with provenance.
+
 ## 0.1.0 (2026-12)
 
 First release. Serves a folder of Agent Skills over MCP with the Skills extension, on MCP 2026-07-28

@@ -1,6 +1,6 @@
 {
   "name": "skills-over-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.Wolfe-Jam/skills-over-mcp",
   "description": "A community server for the MCP Skills extension: serve any folder of Agent Skills over MCP. Not affiliated with the Skills Over MCP Working Group.",
   "keywords": [
