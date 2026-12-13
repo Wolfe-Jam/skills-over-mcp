@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `npm start` serves the bundled examples (`--examples`), so a directory that builds the repo and starts it with no arguments, such as Glama, finds a working server. The `skills-over-mcp` command is unchanged: with no folder it is still a usage error.
+
 ## 0.1.1 (2026-12)
 
 - `--` ends the options, so a folder whose name starts with `-` can be served: `skills-over-mcp -- -skills`.

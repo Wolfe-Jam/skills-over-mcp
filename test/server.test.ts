@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -89,3 +90,24 @@ for (const era of ["modern", "legacy"] as const) {
     }
   });
 }
+
+test("auto-indexers: `npm start` serves the bundled skills with no arguments", async () => {
+  // Directories such as Glama build the repo and run `npm start` bare; a usage error lists the server broken.
+  const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as {
+    scripts: { start: string };
+  };
+  const [node, bin, ...args] = pkg.scripts.start.split(" ");
+  assert.equal(`${node} ${bin}`, "node dist/bin.js");
+  const s = new RawSession(args);
+  try {
+    const { result } = await s.request("skills/list");
+    assert.ok(result);
+    const uris = (result.skills as { uri: string }[]).map((k) => k.uri).sort();
+    assert.deepEqual(
+      uris,
+      BUNDLED.map((n) => `skill://${n}/SKILL.md`),
+    );
+  } finally {
+    s.close();
+  }
+});

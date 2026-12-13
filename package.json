@@ -37,7 +37,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
-    "start": "node dist/bin.js",
+    "start": "node dist/bin.js --examples",
     "dev": "tsx src/bin.ts",
     "demo": "tsx demo.ts",
     "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test && npm run demo",
