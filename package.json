@@ -46,7 +46,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "conformance": "bash scripts/conformance.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "~2.5.0"

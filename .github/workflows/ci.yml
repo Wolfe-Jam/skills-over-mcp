@@ -29,3 +29,12 @@ jobs:
         run: npm run demo
       - name: A bare npm start answers, as auto-indexers run it
         run: node scripts/bare-start.mjs
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - run: npm ci
+      - name: MCP conformance, Skills scenarios (SEP-2640)
+        run: npm run conformance
