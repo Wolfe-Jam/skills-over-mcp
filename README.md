@@ -1,7 +1,5 @@
 # Skills over MCP
 
-[![Business card · Get yours →](https://wolfe-jam.github.io/agent-business-card/badge.svg)](https://wolfe-jam.github.io/agent-business-card/?repo=Wolfe-Jam/skills-over-mcp)
-
 A community server for the MCP Skills extension: serve any folder of
 [Agent Skills](https://agentskills.io/specification) (`SKILL.md`) over MCP, with one command.
 
@@ -115,6 +113,8 @@ The unscoped npm package `mcp-skills-server` is a separate project by another de
 ## Status
 
 Early (0.x). Speaks the Skills extension Beta on MCP 2026-07-28.
+
+[![Business card · Get yours →](https://wolfe-jam.github.io/agent-business-card/badge.svg)](https://wolfe-jam.github.io/agent-business-card/)
 
 ## License
 
