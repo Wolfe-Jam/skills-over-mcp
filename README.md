@@ -114,7 +114,7 @@ The unscoped npm package `mcp-skills-server` is a separate project by another de
 
 Early (0.x). Speaks the Skills extension Beta on MCP 2026-07-28.
 
-[![Business card · Get yours →](https://wolfe-jam.github.io/agent-business-card/badge.svg)](https://wolfe-jam.github.io/agent-business-card/)
+[![Agent business card · See how it works →](https://wolfe-jam.github.io/agent-business-card/badge.svg)](https://wolfe-jam.github.io/agent-business-card/?repo=Wolfe-Jam/skills-over-mcp)
 
 ## License
 
